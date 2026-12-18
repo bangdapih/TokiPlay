@@ -1,3 +1,20 @@
+# TokiPlay 2.1
+
+Changelog 2.1 (18 Des 2026): tema maskot dibuang, diganti Polos
+Logo. Feedback pengguna pertama (Abbas): gambar karakter AI di
+layar izin dan tema terasa cringe, minta gambar sendiri atau logo
+saja. Keputusan Dapih: tema maskot/Anime Mikumiteru dihapus dari
+pemilih tema, diganti Polos Logo sebagai tema bawaan install baru.
+Logo jam+play geometris teal-emas digambar kode (Canvas), tanpa
+gambar AI; layar izin lagu, stiker, dan cover cadangan memakai
+logo itu. Tema Polos bersih tanpa lapisan gambar latar. Tema
+karakter lain (Sakura, Neon Tokyo, Teal Warung, Senja Koplo,
+Bambu Malam) dan Foto Sendiri tetap pilihan opsional. Indeks tema
+0 tetap, jadi pengguna lama yang temanya maskot otomatis pindah
+ke Polos Logo, tema lain tidak berubah. File char_mikumiteru.jpg,
+mascot.jpg, mascot_face.jpg dibuang dari source. versionCode 16,
+versionName 2.1. Jalur playback/gapless/Setelan tidak disentuh.
+
 # TokiPlay 2.0.1
 
 Changelog 2.0.1 (18 Des 2026): tiga laporan tes HP Dapih dari

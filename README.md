@@ -8,7 +8,7 @@ favorit, playlist, tema, dan equalizer tersimpan lokal di HP.
 Aplikasi ini dibuat untuk semua orang yang cuma mau mendengarkan
 koleksi lagunya sendiri tanpa diganggu iklan, login, atau langganan.
 
-Versi saat ini: **2.0.1**, terkonfirmasi berjalan baik di
+Versi saat ini: **2.1**, terkonfirmasi berjalan baik di
 Redmi Note 9 Pro (Android 12) milik pengembang.
 
 ## Fitur
@@ -37,8 +37,9 @@ Redmi Note 9 Pro (Android 12) milik pengembang.
   tombolnya pada lagu tanpa lirik, dan yang dikirim hanya judul dan
   artis lagu ke [LRCLIB](https://lrclib.net) (gratis, tanpa akun).
   Hasilnya disimpan ke cache lokal.
-- **Tema karakter:** enam tema, masing-masing dengan karakter latar
-  orisinal sendiri (Anime Mikumiteru, Anime Sakura, Neon Tokyo,
+- **Tema:** bawaan Polos Logo (logo jam digambar kode, bersih tanpa
+  gambar karakter), lima tema karakter opsional dengan karakter latar
+  orisinal sendiri (Anime Sakura, Neon Tokyo,
   Teal Warung, Senja Koplo, Bambu Malam), enam warna aksen, mode
   gelap/terang/otomatis, latar mengikuti cover, dan **tema foto
   sendiri** dari galeri kamu. Foto tidak diunggah ke mana pun.
@@ -76,10 +77,10 @@ Butuh JDK 17 dan Android SDK (compileSdk 34).
 APK hasil build ada di `app/build/outputs/apk/debug/`.
 Bisa juga dibuka sebagai proyek di Android Studio lalu Run.
 
-Aset gambar karakter tema (file `.jpg` di
-`app/src/main/res/drawable-nodpi/`) sudah termasuk di repo ini,
-jadi build dari clone repo ini bisa langsung jalan. Kode sumbernya
-lengkap dan bisa dibaca serta dipelajari.
+Catatan: aset gambar karakter tema (file `.jpg` di
+`app/src/main/res/drawable-nodpi/`) belum ikut terunggah di repo ini,
+jadi build dari repo apa adanya belum akan berhasil sampai aset itu
+ditambahkan. Kode sumbernya lengkap dan bisa dibaca serta dipelajari.
 
 ## Riwayat versi
 
