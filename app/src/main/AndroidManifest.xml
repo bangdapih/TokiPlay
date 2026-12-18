@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Baca lagu dari penyimpanan (Android 13+). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Baca lagu dari penyimpanan (Android 12 ke bawah). -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <!-- Kontrol putar di notifikasi (Android 13+). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Putar di background dengan notifikasi kontrol. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- CPU tetap bangun saat lagu jalan layar mati. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- INTERNET (v1.8): HANYA untuk fitur opt-in "Cari lirik online"
+         (saklar di Setelan, default mati). Saat saklar mati aplikasi
+         tidak membuat koneksi apa pun; pencarian pun hanya jalan bila
+         pengguna mengetuk tombolnya, dan yang dikirim hanya judul/artis
+         lagu ke LRCLIB. Fitur lain tetap offline. Tetap tidak ada
+         aksesibilitas, SMS, device admin. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme"
+        android:allowBackup="false"
+        android:supportsRtl="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver
+            android:name=".PlayWidget"
+            android:exported="true"
+            android:label="TokiPlay">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+    </application>
+</manifest>
