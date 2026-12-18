@@ -59,16 +59,17 @@ data class Palette(
 
 object Themes {
     val names = listOf(
-        "Anime Mikumiteru", "Anime Sakura", "Neon Tokyo", "Teal Warung",
+        "Polos Logo", "Anime Sakura", "Neon Tokyo", "Teal Warung",
         "Senja Koplo", "Bambu Malam"
     )
     val subs = listOf(
-        "Default", "Terang lembut", "Malam kota", "Klasik warung",
+        "Bawaan bersih", "Terang lembut", "Malam kota", "Klasik warung",
         "Hangat jingga senja", "Hijau hutan tenang"
     )
-    // Karakter latar orisinal tiap tema (v1.5), semua buatan sendiri.
+    // Karakter latar orisinal tiap tema (v1.5). Tema 0 sejak v2.1:
+    // Polos Logo, logo jam digambar kode, tanpa gambar karakter.
     val charNames = listOf(
-        "Maskot Mikumiteru", "Gadis Sakura", "Gadis Neon Tokyo",
+        "Logo jam TokiPlay", "Gadis Sakura", "Gadis Neon Tokyo",
         "Bang Warno", "Penyanyi Koplo", "Pendekar Bambu"
     )
     // Aksen khas tiap tema; pengguna bisa mengganti lewat 6 titik aksen.

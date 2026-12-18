@@ -11,6 +11,12 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Matrix
 import android.graphics.Color
 import android.graphics.ColorMatrix
@@ -58,8 +64,11 @@ import kotlin.math.abs
 /**
  * TokiPlay: pemutar musik offline, tanpa iklan, tanpa akun. Internet
  * hanya untuk opt-in cari lirik online (v1.8, saklar default mati).
- * Tema anime Mikumiteru jadi bawaan; maskot dan cincin jam adalah
- * sidik jarinya. Strip sarung tepi kiri dibuang di v2.0.1 (laporan
+ * Tema bawaan sejak v2.1 Polos Logo: logo jam+play digambar kode,
+ * tanpa gambar karakter (tema maskot dibuang atas keputusan Dapih
+ * setelah feedback pengguna; tema karakter lain tetap opsional).
+ * Indeks tema 0 tetap, jadi pengguna lama tema maskot otomatis
+ * pindah ke Polos Logo, tema lain tidak berubah. Strip sarung tepi kiri dibuang di v2.0.1 (laporan
  * Dapih: border garis-garis mengganggu). UI programatik, tanpa AndroidX, APK tetap kecil.
  */
 class MainActivity : Activity() {
@@ -207,17 +216,78 @@ class MainActivity : Activity() {
         return bmp
     }
 
-    /** Drawable karakter orisinal tiap tema (v1.5). */
+    /** Drawable karakter orisinal tiap tema karakter (v1.5). Tema 0
+     *  Polos Logo tidak punya gambar karakter: logonya digambar kode. */
     private fun charRes(theme: Int): Int = when (theme) {
         1 -> R.drawable.char_sakura
         2 -> R.drawable.char_neon
         3 -> R.drawable.char_warung
         4 -> R.drawable.char_senja
         5 -> R.drawable.char_bambu
-        else -> R.drawable.char_mikumiteru
+        else -> 0
+    }
+
+    private var logoBmp: Bitmap? = null
+
+    /**
+     * Logo TokiPlay v2.1 digambar kode: cincin jam gradasi teal-emas,
+     * tick jam, jarum halus, segitiga play emas di tengah. Geometris,
+     * tanpa gambar AI/karakter, sama seperti mockup yang disetujui.
+     */
+    private fun logoBitmap(): Bitmap {
+        logoBmp?.let { return it }
+        val size = 720
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(bmp)
+        val cx = size / 2f; val cy = size / 2f
+        // Latar gradasi gelap teal, senada palet tema Polos.
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(),
+                0xFF0E2429.toInt(), 0xFF07181B.toInt(), Shader.TileMode.CLAMP)
+        }
+        cv.drawRect(0f, 0f, size.toFloat(), size.toFloat(), bgPaint)
+        val r = size * 0.34f
+        // Cincin jam gradasi teal -> emas.
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = size * 0.045f
+            strokeCap = Paint.Cap.ROUND
+            shader = LinearGradient(cx - r, cy - r, cx + r, cy + r,
+                0xFF2EE6C8.toInt(), 0xFFE8B54D.toInt(), Shader.TileMode.CLAMP)
+        }
+        cv.drawCircle(cx, cy, r, ring)
+        // Tick jam 12/3/6/9 emas.
+        val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFE8B54D.toInt(); strokeWidth = size * 0.022f
+            strokeCap = Paint.Cap.ROUND
+        }
+        val t1 = r + size * 0.055f; val t2 = r + size * 0.105f
+        cv.drawLine(cx, cy - t2, cx, cy - t1, tick)
+        cv.drawLine(cx, cy + t1, cx, cy + t2, tick)
+        cv.drawLine(cx - t2, cy, cx - t1, cy, tick)
+        cv.drawLine(cx + t1, cy, cx + t2, cy, tick)
+        // Jarum jam halus teal (arah ~10:10, klasik jam dinding).
+        val hand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF2EE6C8.toInt(); strokeWidth = size * 0.020f
+            strokeCap = Paint.Cap.ROUND
+        }
+        cv.drawLine(cx, cy, cx - r * 0.52f, cy - r * 0.40f, hand)
+        cv.drawLine(cx, cy, cx + r * 0.40f, cy - r * 0.62f, hand)
+        // Segitiga play emas di tengah.
+        val play = Path().apply {
+            moveTo(cx - r * 0.30f, cy - r * 0.42f)
+            lineTo(cx + r * 0.48f, cy)
+            lineTo(cx - r * 0.30f, cy + r * 0.42f)
+            close()
+        }
+        cv.drawPath(play, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFE8B54D.toInt(); style = Paint.Style.FILL
+        })
+        logoBmp = bmp
+        return bmp
     }
 
     private fun charBitmap(theme: Int): Bitmap? {
+        if (theme == 0) return logoBitmap()
         charBmpCache?.let { if (it.first == theme) return it.second }
         val bmp = runCatching {
             BitmapFactory.decodeResource(resources, charRes(theme))
@@ -247,7 +317,11 @@ class MainActivity : Activity() {
         if (!Prefs.charBg(this)) return null
         val p = pal()
         // Foto custom pengguna menggantikan karakter tema sebagai latar.
-        val bmp = customBitmap() ?: charBitmap(Prefs.theme(this)) ?: return null
+        // Tema Polos Logo (0) bersih tanpa lapisan gambar: logo hanya
+        // muncul sebagai stiker/cover cadangan, bukan latar penuh.
+        val bmp = customBitmap()
+            ?: if (Prefs.theme(this) == 0) return null
+               else charBitmap(Prefs.theme(this)) ?: return null
         val frame = FrameLayout(this)
         frame.addView(ImageView(this).apply {
             setImageBitmap(bmp)
@@ -318,8 +392,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Engine.init(this)
-        mascotBmp = BitmapFactory.decodeResource(resources, R.drawable.mascot)
-        fallbackCover = BitmapFactory.decodeResource(resources, R.drawable.mascot_face)
+        // v2.1: maskot dibuang; cadangan stiker/cover adalah logo.
+        mascotBmp = logoBitmap()
+        fallbackCover = logoBitmap()
         buildShell()
         Engine.addListener(engineListener)
         if (hasAudioPermission()) loadLibrary() else renderPermission()
