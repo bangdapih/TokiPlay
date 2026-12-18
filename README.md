@@ -76,10 +76,10 @@ Butuh JDK 17 dan Android SDK (compileSdk 34).
 APK hasil build ada di `app/build/outputs/apk/debug/`.
 Bisa juga dibuka sebagai proyek di Android Studio lalu Run.
 
-Catatan: aset gambar karakter tema (file `.jpg` di
-`app/src/main/res/drawable-nodpi/`) belum ikut terunggah di repo ini,
-jadi build dari repo apa adanya belum akan berhasil sampai aset itu
-ditambahkan. Kode sumbernya lengkap dan bisa dibaca serta dipelajari.
+Aset gambar karakter tema (file `.jpg` di
+`app/src/main/res/drawable-nodpi/`) sudah termasuk di repo ini,
+jadi build dari clone repo ini bisa langsung jalan. Kode sumbernya
+lengkap dan bisa dibaca serta dipelajari.
 
 ## Riwayat versi
 
