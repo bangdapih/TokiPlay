@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.dapih.tokiplay'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.dapih.tokiplay"
+        // Redmi Note 9 Pro Dapih: Android 12 / API 31. minSdk 26 untuk jangkauan lebih luas.
+        minSdk 26
+        targetSdk 34
+        versionCode 15
+        versionName "2.0.1"
+    }
+
+    buildTypes {
+        debug { minifyEnabled false }
+        release { minifyEnabled false }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+// Sengaja tanpa AndroidX/Media3 dan tanpa library iklan/analytics:
+// UI programatik + framework MediaPlayer/MediaSession, APK kecil.
+// Izin INTERNET ada sejak v1.8 hanya untuk opt-in cari lirik online
+// (default mati); selebihnya offline.
+dependencies {
+}
