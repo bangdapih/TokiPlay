@@ -8,17 +8,18 @@ favorit, playlist, tema, dan equalizer tersimpan lokal di HP.
 Aplikasi ini dibuat untuk semua orang yang cuma mau mendengarkan
 koleksi lagunya sendiri tanpa diganggu iklan, login, atau langganan.
 
-Versi saat ini: **2.1**, terkonfirmasi berjalan baik di
+Versi rilis saat ini: **2.2**, terkonfirmasi berjalan baik di
 Redmi Note 9 Pro (Android 12) milik pengembang.
 
 ## Fitur
 
 - **Offline secara bawaan.** Tanpa iklan, tanpa akun, tanpa analytics.
-  Satu-satunya fitur online adalah pencarian lirik yang sifatnya
-  opt-in dan mati secara bawaan (lihat di bawah).
+  Fitur online hanya dua, keduanya atas ketukan pengguna sendiri:
+  pencarian lirik opt-in (mati secara bawaan) dan tombol
+  "Cek pembaruan" manual di Tentang. Tidak ada cek otomatis.
 - **Library lengkap:** Lagu, Album, Artis, Folder, pencarian,
   Acak Semua, tab Baru dan Sering, sortir, grid/list, filter durasi
-  minimum, dan penyembunyian rekaman serta voice note secara otomatis.
+  minimum, mode folder kecualikan/hanya-folder-ini, dan penyembunyian rekaman serta voice note secara otomatis.
 - **Now Playing** dengan tiga layout (Cincin Jam, Panel Manga,
   Visualizer Dominan), bentuk cover membulat/lingkaran/persegi,
   antrean, favorit, A-B repeat, bookmark posisi, kecepatan dan pitch.

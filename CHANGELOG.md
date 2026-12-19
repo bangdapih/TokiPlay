@@ -2,6 +2,26 @@
 
 Semua perubahan penting TokiPlay dicatat di file ini.
 
+## 2.2 — 19 Desember 2026
+
+- Mode folder **Hanya folder ini** (include-only) di Setelan >
+  Library, sebagai kebalikan mode kecualikan folder: library hanya
+  menampilkan lagu dari folder terpilih. Folder terpilih mengalahkan
+  deteksi rekaman otomatis; filter durasi minimum tetap berlaku.
+  Pilihan ikut tersimpan di backup dan restore.
+- Widget layar utama dirapikan: tombol play berbingkai aksen,
+  ripple sentuh, dan label aksesibilitas.
+- Chip pilihan, termasuk Durasi minimum, tidak lagi terpotong.
+- Permukaan menu dan dialog dirapikan: sudut membulat, garis tepi
+  halus, elevasi lembut, dan ripple aksen.
+- Tombol **Cek pembaruan** di Setelan > Tentang: hanya berjalan
+  saat diketuk, memeriksa rilis terbaru di GitHub, menampilkan
+  versi terpasang dan versi terbaru, serta menawarkan membuka
+  halaman Release bila ada yang lebih baru. Tidak ada cek otomatis
+  di latar belakang.
+- versionCode 17. Daftar izin sama seperti 2.1; memutar musik
+  tetap offline, tanpa akun dan tanpa tracking.
+
 ## 2.1 — 18 Desember 2026
 
 - Tema bawaan baru **Polos Logo**: logo jam dan tombol putar

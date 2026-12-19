@@ -35,8 +35,8 @@ sed 's|<manifest |<manifest package="com.dapih.tokiplay" |' \
   --java "$OUT/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 16 \
-  --version-name 2.1 \
+  --version-code 17 \
+  --version-name 2.2 \
   "$OUT/res/compiled.zip"
 
 echo "== javac (R.java) =="
@@ -72,10 +72,10 @@ if [ ! -f "$KEYSTORE" ]; then
     -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android \
-  --key-pass pass:android --out "$OUT/tokiplay-2.1.apk" "$OUT/aligned.apk"
+  --key-pass pass:android --out "$OUT/tokiplay-2.2.apk" "$OUT/aligned.apk"
 
 echo "== verify =="
-"$BT/apksigner" verify --verbose "$OUT/tokiplay-2.1.apk"
-"$BT/aapt" dump badging "$OUT/tokiplay-2.1.apk" | head -8
-"$BT/aapt" dump permissions "$OUT/tokiplay-2.1.apk"
-ls -lh "$OUT/tokiplay-2.1.apk"
+"$BT/apksigner" verify --verbose "$OUT/tokiplay-2.2.apk"
+"$BT/aapt" dump badging "$OUT/tokiplay-2.2.apk" | head -8
+"$BT/aapt" dump permissions "$OUT/tokiplay-2.2.apk"
+ls -lh "$OUT/tokiplay-2.2.apk"
