@@ -1279,15 +1279,29 @@ class MainActivity : Activity() {
         return songs.filter { hiddenReason(it, hide, keep) != null }
     }
 
-    /** Lagu yang tampil di library: folder terkecuali + durasi minimum + auto-detect rekaman. */
+    /**
+     * Lagu yang tampil di library: mode folder + durasi minimum +
+     * auto-detect rekaman. Mode 0 (lama): semua kecuali folder
+     * terkecuali. Mode 1 (v2.2, include-only): hanya folder yang
+     * dipilih; pilihan eksplisit itu juga mengalahkan deteksi
+     * rekaman otomatis (pengguna sendiri yang memilih foldernya),
+     * durasi minimum tetap berlaku. Mode 1 tapi belum ada folder
+     * dipilih = tampil semua (jangan sampai library kosong
+     * membingungkan sebelum pengguna sempat memilih).
+     */
     private fun visibleSongs(): List<Song> {
-        val excluded = Prefs.excludedFolders(this)
+        val includeMode = Prefs.folderMode(this) == 1
+        val included = if (includeMode) Prefs.includedFolders(this) else emptySet()
+        val excluded = if (includeMode) emptySet() else Prefs.excludedFolders(this)
         val hide = Prefs.hideRecordings(this)
         val keep = if (hide) Prefs.keepFolders(this) else emptySet()
         val minMs = Prefs.minDurSec(this) * 1000L
         return songs.filter {
-            it.folderKey !in excluded && it.durationMs >= minMs &&
-                hiddenReason(it, hide, keep) == null
+            val folderOk = if (includeMode && included.isNotEmpty())
+                it.folderKey in included else it.folderKey !in excluded
+            val chosen = includeMode && it.folderKey in included
+            folderOk && it.durationMs >= minMs &&
+                (chosen || hiddenReason(it, hide, keep) == null)
         }
     }
 
@@ -1451,6 +1465,13 @@ class MainActivity : Activity() {
                             }
                             else -> {
                                 excl.add(song.folderKey); keep.remove(song.folderKey)
+                                // Mode hanya-folder-ini: sembunyi =
+                                // keluarkan dari daftar terpilih.
+                                if (Prefs.folderMode(this) == 1) {
+                                    val inc = Prefs.includedFolders(this)
+                                    inc.remove(song.folderKey)
+                                    Prefs.setIncludedFolders(this, inc)
+                                }
                                 toast("Folder ${song.folder} disembunyikan dari library")
                             }
                         }
@@ -2084,12 +2105,45 @@ class MainActivity : Activity() {
         if (keepCount > 0) group.addView(text(
             "$keepCount folder selalu ditampilkan (override deteksi otomatis).", 11f, p.dim, italic = true
         ).apply { setPadding(0, dp(8), 0, 0) })
-        group.addView(primaryButton("Pilih folder yang dikecualikan") { excludedFoldersDialog() }.apply {
+        // Mode folder (v2.2): kecualikan (lama) atau hanya folder
+        // terpilih (include-only). Ganti mode memperbarui tombol +
+        // keterangan di tempat; Setelan tidak dibangun ulang,
+        // scroll tidak bergerak (aturan v1.9.1).
+        group.addView(text("Mode folder", 13f, p.text, bold = true).apply {
+            setPadding(0, dp(16), 0, dp(8))
+        })
+        val folderBtn = primaryButton("") { folderPickDialog(Prefs.folderMode(this) == 1) }
+        val folderInfo = text("", 11f, p.dim, italic = true).apply {
+            setPadding(0, dp(8), 0, 0)
+        }
+        fun refreshFolderUi() {
+            if (Prefs.folderMode(this) == 1) {
+                val n = Prefs.includedFolders(this).size
+                folderBtn.text = "Pilih folder yang ditampilkan"
+                folderInfo.text = if (n > 0)
+                    "Hanya $n folder terpilih yang tampil di library."
+                else "Belum ada folder dipilih: semua folder tampil. " +
+                    "Pilih folder untuk membatasi library ke folder itu saja."
+            } else {
+                val n = Prefs.excludedFolders(this).size
+                folderBtn.text = "Pilih folder yang dikecualikan"
+                folderInfo.text = if (n > 0) "$n folder sedang dikecualikan."
+                    else "Semua folder tampil kecuali yang kamu kecualikan."
+            }
+        }
+        group.addView(equalChipRow(
+            listOf("Kecualikan folder", "Hanya folder ini"),
+            Prefs.folderMode(this)
+        ) { i ->
+            Prefs.setFolderMode(this@MainActivity, i)
+            refreshFolderUi()
+            renderContent(refreshSettings = false)
+        })
+        refreshFolderUi()
+        group.addView(folderBtn.apply {
             (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(12)
         })
-        val exclCount = Prefs.excludedFolders(this).size
-        if (exclCount > 0) group.addView(text("$exclCount folder sedang dikecualikan.", 11f, p.dim, italic = true)
-            .apply { setPadding(0, dp(8), 0, 0) })
+        group.addView(folderInfo)
         group.addView(text("Durasi minimum", 13f, p.text, bold = true).apply {
             setPadding(0, dp(16), 0, dp(8))
         })
@@ -2112,7 +2166,8 @@ class MainActivity : Activity() {
         beginGroup("Lirik", "Lirik lokal selalu jalan; online hanya bila kamu izinkan.")
         subTitle("Cari lirik online")
         group.addView(text(
-            "Fitur opt-in. Izin INTERNET ditambahkan di v1.8 hanya untuk ini. " +
+            "Fitur opt-in. Izin INTERNET ada sejak v1.8 untuk ini " +
+                "(dan tombol Cek pembaruan di Tentang). " +
                 "Saklar mati (bawaan) = aplikasi tidak membuat koneksi apa pun. " +
                 "Saklar menyala pun pencarian hanya jalan bila kamu mengetuk " +
                 "\"Cari lirik online\" pada lagu tanpa lirik; yang dikirim hanya " +
@@ -2175,12 +2230,124 @@ class MainActivity : Activity() {
         group.addView(text(
             "TokiPlay ${appVersion()} · pemutar musik Mikumiteru.\n" +
                 "Tanpa iklan, tanpa akun. Offline secara bawaan; internet hanya " +
-                "untuk Cari lirik online bila kamu menyalakannya sendiri. " +
+                "dipakai saat kamu sendiri mengetuk Cari lirik online " +
+                "(bila saklarnya menyala) atau tombol Cek pembaruan di bawah. " +
+                "Tidak ada cek otomatis di latar belakang. " +
                 "Lagu, favorit, playlist, dan foto custom tidak pernah meninggalkan HP ini.",
             11f, p.dim, italic = true
         ))
+        val updateStatus = text("", 11f, p.dim, italic = true).apply {
+            setPadding(0, dp(8), 0, 0)
+            visibility = View.GONE
+        }
+        val updateBtn = primaryButton("Cek pembaruan") { }
+        updateBtn.setOnClickListener { checkForUpdate(updateBtn, updateStatus) }
+        group.addView(updateBtn.apply {
+            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(12)
+        })
+        group.addView(updateStatus)
         scroll.addView(col)
         return scroll
+    }
+
+    /**
+     * Cek pembaruan (v2.2): HANYA berjalan saat tombol di Tentang
+     * diketuk. Memeriksa rilis terbaru bangdapih/TokiPlay di
+     * GitHub, membandingkan dengan versi terpasang, dan menawarkan
+     * membuka halaman Release bila ada yang lebih baru. Tidak ada
+     * cek otomatis/latar belakang, tanpa akun, tanpa tracking;
+     * yang dikirim hanya permintaan HTTPS biasa ke api.github.com.
+     * Offline/gagal = pesan ramah, tidak crash.
+     */
+    private fun checkForUpdate(btn: TextView, status: TextView) {
+        if (!btn.isEnabled) return
+        btn.isEnabled = false
+        btn.text = "Mengecek…"
+        status.visibility = View.VISIBLE
+        status.text = "Menghubungi GitHub…"
+        val installed = appVersion()
+        Thread {
+            var error: String? = null
+            var latest: String? = null
+            var releaseUrl: String? = null
+            try {
+                val conn = URL(
+                    "https://api.github.com/repos/bangdapih/TokiPlay/releases/latest"
+                ).openConnection() as HttpURLConnection
+                conn.connectTimeout = 10000
+                conn.readTimeout = 10000
+                conn.setRequestProperty("User-Agent",
+                    "TokiPlay/$installed (cek pembaruan manual)")
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                when (val code = conn.responseCode) {
+                    200 -> {
+                        val body = conn.inputStream.bufferedReader(Charsets.UTF_8)
+                            .use { it.readText() }
+                        val o = org.json.JSONObject(body)
+                        latest = o.optString("tag_name", "").trim()
+                            .removePrefix("v").removePrefix("V")
+                        releaseUrl = o.optString("html_url", "").trim()
+                            .ifEmpty { null }
+                        if (latest.isNullOrEmpty())
+                            error = "GitHub menjawab, tapi versi rilisnya tidak terbaca. Coba lagi nanti ya."
+                    }
+                    404 -> error = "Belum ada rilis publik yang ditemukan di GitHub."
+                    403, 429 -> error = "GitHub lagi membatasi permintaan. Tunggu sebentar, coba lagi ya."
+                    else -> error = "GitHub menjawab HTTP $code. Pembaruan belum bisa dicek sekarang."
+                }
+                conn.disconnect()
+            } catch (e: Exception) {
+                error = "Tidak bisa menghubungi GitHub. Cek koneksi internet HP, lalu coba lagi."
+            }
+            runOnUiThread {
+                btn.isEnabled = true
+                btn.text = "Cek pembaruan"
+                if (error != null) {
+                    status.text = error
+                    AlertDialog.Builder(this)
+                        .setTitle("Cek pembaruan")
+                        .setMessage(error)
+                        .setPositiveButton("Mengerti", null)
+                        .show()
+                    return@runOnUiThread
+                }
+                val newest = latest ?: return@runOnUiThread
+                fun parts(v: String) = v.split(".")
+                    .map { it.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+                val a = parts(newest); val b = parts(installed)
+                var cmp = 0
+                for (i in 0 until maxOf(a.size, b.size)) {
+                    val d = (a.getOrElse(i) { 0 }) - (b.getOrElse(i) { 0 })
+                    if (d != 0) { cmp = d; break }
+                }
+                if (cmp > 0) {
+                    status.text = "Ada versi baru: $newest (terpasang $installed)."
+                    val builder = AlertDialog.Builder(this)
+                        .setTitle("Ada pembaruan")
+                        .setMessage("Versi terpasang: $installed\n" +
+                            "Versi terbaru: $newest\n\n" +
+                            "Unduh APK-nya dari halaman Release GitHub, " +
+                            "lalu pasang menimpa versi ini. Lagu dan " +
+                            "pengaturanmu tetap aman.")
+                        .setNegativeButton("Nanti saja", null)
+                    if (releaseUrl != null) builder.setPositiveButton("Buka halaman Release") { _, _ ->
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl)))
+                        }.onFailure { toast("Tidak ada browser untuk membuka halaman itu") }
+                    }
+                    builder.show()
+                } else {
+                    status.text = "Sudah versi terbaru ($installed)."
+                    AlertDialog.Builder(this)
+                        .setTitle("Cek pembaruan")
+                        .setMessage("Kamu sudah memakai versi terbaru.\n" +
+                            "Versi terpasang: $installed\n" +
+                            "Versi terbaru di GitHub: $newest")
+                        .setPositiveButton("Mengerti", null)
+                        .show()
+                }
+            }
+        }.start()
     }
 
     private fun balanceLabel(v: Int): String = when {
@@ -2219,7 +2386,8 @@ class MainActivity : Activity() {
         return col
     }
 
-    private fun excludedFoldersDialog() {
+    /** Pilih folder: include=true mode hanya-folder-ini, false mode kecualikan. */
+    private fun folderPickDialog(include: Boolean) {
         val folders = songs.groupBy { it.folderKey }.entries
             .sortedBy { it.key.lowercase() }
         if (folders.isEmpty()) { toast("Library masih kosong"); return }
@@ -2227,18 +2395,27 @@ class MainActivity : Activity() {
             "${list.first().folder} (${list.size})" +
                 if (key.contains('/')) "\n$key" else ""
         }.toTypedArray()
-        val excluded = Prefs.excludedFolders(this)
-        val checked = folders.map { excluded.contains(it.key) }.toBooleanArray()
+        val current = if (include) Prefs.includedFolders(this)
+                      else Prefs.excludedFolders(this)
+        val checked = folders.map { current.contains(it.key) }.toBooleanArray()
         AlertDialog.Builder(this)
-            .setTitle("Folder yang dikecualikan")
+            .setTitle(if (include) "Folder yang ditampilkan"
+                      else "Folder yang dikecualikan")
             .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
                 checked[which] = isChecked
             }
             .setPositiveButton("Simpan") { _, _ ->
                 val chosen = folders.filterIndexed { i, _ -> checked[i] }.map { it.key }.toSet()
-                Prefs.setExcludedFolders(this, chosen)
-                toast(if (chosen.isEmpty()) "Tidak ada folder dikecualikan"
-                      else "${chosen.size} folder dikecualikan dari library")
+                if (include) {
+                    Prefs.setIncludedFolders(this, chosen)
+                    toast(if (chosen.isEmpty())
+                        "Belum ada folder dipilih, semua folder tampil"
+                    else "Library dibatasi ke ${chosen.size} folder")
+                } else {
+                    Prefs.setExcludedFolders(this, chosen)
+                    toast(if (chosen.isEmpty()) "Tidak ada folder dikecualikan"
+                          else "${chosen.size} folder dikecualikan dari library")
+                }
                 renderContent()
             }
             .setNegativeButton("Batal", null)
@@ -2386,7 +2563,13 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
                     if (i != labels.lastIndex) rightMargin = dp(8)
                 }
-                setPadding(dp(6), dp(10), dp(6), dp(10))
+                // v2.2: padding samping ramping + font sedikit
+                // lebih kecil + tanpa font-padding ekstra, supaya
+                // label seperti "≥15 dtk" muat utuh di chip sempit
+                // dan tidak terpotong atas/bawah/samping.
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                textSize = 11f
+                includeFontPadding = false
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })

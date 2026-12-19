@@ -1152,6 +1152,10 @@ class PlayWidget : android.appwidget.AppWidgetProvider() {
             views.setTextViewText(R.id.widget_title, song?.title ?: Prefs.lastTitle(ctx))
             views.setTextViewText(R.id.widget_artist, song?.artist ?: Prefs.lastArtist(ctx))
             views.setTextViewText(R.id.widget_play, if (Engine.showsPauseIcon) "⏸" else "▶")
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                views.setContentDescription(R.id.widget_play,
+                    if (Engine.showsPauseIcon) "Jeda" else "Putar")
+            }
             fun svc(action: String, code: Int) = PendingIntent.getForegroundService(
                 ctx, code, Intent(ctx, PlaybackService::class.java).setAction(action),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

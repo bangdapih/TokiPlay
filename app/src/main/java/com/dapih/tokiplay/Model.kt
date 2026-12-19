@@ -181,6 +181,15 @@ object Prefs {
         (sp(ctx).getStringSet("excludedFolders", emptySet()) ?: emptySet()).toMutableSet()
     fun setExcludedFolders(ctx: Context, v: Set<String>) =
         sp(ctx).edit().putStringSet("excludedFolders", v).apply()
+    // ---- v2.2: mode folder disertakan (include-only) ----
+    /** 0 = kecualikan folder terpilih (lama), 1 = hanya folder terpilih yang tampil. */
+    fun folderMode(ctx: Context) = sp(ctx).getInt("folderMode", 0).coerceIn(0, 1)
+    fun setFolderMode(ctx: Context, v: Int) =
+        sp(ctx).edit().putInt("folderMode", v.coerceIn(0, 1)).apply()
+    fun includedFolders(ctx: Context): MutableSet<String> =
+        (sp(ctx).getStringSet("includedFolders", emptySet()) ?: emptySet()).toMutableSet()
+    fun setIncludedFolders(ctx: Context, v: Set<String>) =
+        sp(ctx).edit().putStringSet("includedFolders", v).apply()
     fun minDurSec(ctx: Context) = sp(ctx).getInt("minDurSec", 0)
     fun setMinDurSec(ctx: Context, v: Int) = sp(ctx).edit().putInt("minDurSec", v.coerceIn(0, 600)).apply()
     /** 0 judul, 1 artis, 2 album, 3 terbaru, 4 durasi panjang, 5 durasi pendek. */
@@ -487,6 +496,8 @@ object Backup {
             .put("gapless", Prefs.gapless(ctx))
             .put("keepFolders", JSONArray(Prefs.keepFolders(ctx).toList()))
             .put("excludedFolders", JSONArray(Prefs.excludedFolders(ctx).toList()))
+            .put("folderMode", Prefs.folderMode(ctx))
+            .put("includedFolders", JSONArray(Prefs.includedFolders(ctx).toList()))
         root.put("favorites", JSONArray().apply {
             Prefs.favorites(ctx).forEach { id -> byId[id]?.let { put(songRef(it)) } }
         })
@@ -556,6 +567,11 @@ object Backup {
         }
         root.optJSONArray("excludedFolders")?.let { arr ->
             Prefs.setExcludedFolders(ctx,
+                (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { v -> v.isNotEmpty() } }.toSet())
+        }
+        if (root.has("folderMode")) Prefs.setFolderMode(ctx, root.optInt("folderMode", 0))
+        root.optJSONArray("includedFolders")?.let { arr ->
+            Prefs.setIncludedFolders(ctx,
                 (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { v -> v.isNotEmpty() } }.toSet())
         }
         var favCount = 0
